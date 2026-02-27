@@ -1,0 +1,1 @@
+-- No seed data needed for system-service.

@@ -1,0 +1,2 @@
+-- No initial data for system-service based on provided monolith files.
+-- This file is included to satisfy the requirement for a data.sql.

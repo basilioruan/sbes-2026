@@ -1,0 +1,1 @@
+-- No database schema needed for system-service.

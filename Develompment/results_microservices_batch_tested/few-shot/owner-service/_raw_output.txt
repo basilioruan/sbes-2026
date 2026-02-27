@@ -1,0 +1,1052 @@
+--- FILE: pom.xml ---
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.4.1</version>
+        <relativePath/>
+    </parent>
+    <groupId>com.petclinic</groupId>
+    <artifactId>owner-service</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <name>owner-service</name>
+    <description>Pet Clinic Owner Service</description>
+    <properties>
+        <java.version>17</java.version>
+    </properties>
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-devtools</artifactId>
+            <scope>runtime</scope>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>
+
+--- FILE: src/main/java/com/petclinic/owner/OwnerServiceApplication.java ---
+package com.petclinic.owner;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class OwnerServiceApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(OwnerServiceApplication.class, args);
+    }
+}
+
+--- FILE: src/main/java/com/petclinic/owner/model/BaseEntity.java ---
+package com.petclinic.owner.model;
+
+import java.io.Serializable;
+
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.MappedSuperclass;
+
+@MappedSuperclass
+public class BaseEntity implements Serializable {
+
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	private Integer id;
+
+	public Integer getId() {
+		return id;
+	}
+
+	public void setId(Integer id) {
+		this.id = id;
+	}
+
+	public boolean isNew() {
+		return this.id == null;
+	}
+}
+
+--- FILE: src/main/java/com/petclinic/owner/model/NamedEntity.java ---
+package com.petclinic.owner.model;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.MappedSuperclass;
+import jakarta.validation.constraints.NotBlank;
+
+@MappedSuperclass
+public class NamedEntity extends BaseEntity {
+
+	@Column
+	@NotBlank
+	private String name;
+
+	public String getName() {
+		return this.name;
+	}
+
+	public void setName(String name) {
+		this.name = name;
+	}
+
+	@Override
+	public String toString() {
+		String name = this.getName();
+		return (name != null) ? name : "<null>";
+	}
+}
+
+--- FILE: src/main/java/com/petclinic/owner/model/Person.java ---
+package com.petclinic.owner.model;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.MappedSuperclass;
+import jakarta.validation.constraints.NotBlank;
+
+@MappedSuperclass
+public class Person extends BaseEntity {
+
+	@Column(name = "first_name")
+	@NotBlank
+	private String firstName;
+
+	@Column(name = "last_name")
+	@NotBlank
+	private String lastName;
+
+	public String getFirstName() {
+		return this.firstName;
+	}
+
+	public void setFirstName(String firstName) {
+		this.firstName = firstName;
+	}
+
+	public String getLastName() {
+		return this.lastName;
+	}
+
+	public void setLastName(String lastName) {
+		this.lastName = lastName;
+	}
+}
+
+--- FILE: src/main/java/com/petclinic/owner/model/Owner.java ---
+package com.petclinic.owner.model;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.HashSet;
+
+import org.springframework.core.style.ToStringCreator;
+import org.springframework.util.Assert;
+
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
+import jakarta.persistence.Table;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.NotBlank;
+
+@Entity
+@Table(name = "owners")
+public class Owner extends Person {
+
+	@Column
+	@NotBlank
+	private String address;
+
+	@Column
+	@NotBlank
+	private String city;
+
+	@Column
+	@NotBlank
+	@Pattern(regexp = "\\d{10}", message = "{telephone.invalid}")
+	private String telephone;
+
+	@OneToMany(cascade = CascadeType.ALL, mappedBy = "owner", fetch = FetchType.LAZY)
+	@OrderBy("name")
+	private Set<Pet> pets = new HashSet<>();
+
+	public String getAddress() {
+		return this.address;
+	}
+
+	public void setAddress(String address) {
+		this.address = address;
+	}
+
+	public String getCity() {
+		return this.city;
+	}
+
+	public void setCity(String city) {
+		this.city = city;
+	}
+
+	public String getTelephone() {
+		return this.telephone;
+	}
+
+	public void setTelephone(String telephone) {
+		this.telephone = telephone;
+	}
+
+	public Set<Pet> getPets() {
+		return this.pets;
+	}
+
+	public void setPets(Set<Pet> pets) {
+        this.pets = pets;
+    }
+
+	public void addPet(Pet pet) {
+		if (pet.isNew()) {
+			getPets().add(pet);
+			pet.setOwner(this);
+		}
+	}
+
+	public Pet getPet(String name) {
+		return getPet(name, false);
+	}
+
+	public Pet getPet(Integer id) {
+		for (Pet pet : getPets()) {
+			if (!pet.isNew()) {
+				Integer compId = pet.getId();
+				if (Objects.equals(compId, id)) {
+					return pet;
+				}
+			}
+		}
+		return null;
+	}
+
+	public Pet getPet(String name, boolean ignoreNew) {
+		for (Pet pet : getPets()) {
+			String compName = pet.getName();
+			if (compName != null && compName.equalsIgnoreCase(name)) {
+				if (!ignoreNew || !pet.isNew()) {
+					return pet;
+				}
+			}
+		}
+		return null;
+	}
+
+	public void addVisit(Integer petId, Visit visit) {
+
+		Assert.notNull(petId, "Pet identifier must not be null!");
+		Assert.notNull(visit, "Visit must not be null!");
+
+		Pet pet = getPet(petId);
+
+		Assert.notNull(pet, "Invalid Pet identifier!");
+
+		pet.addVisit(visit);
+	}
+
+	@Override
+	public String toString() {
+		return new ToStringCreator(this).append("id", this.getId())
+			.append("new", this.isNew())
+			.append("lastName", this.getLastName())
+			.append("firstName", this.getFirstName())
+			.append("address", this.address)
+			.append("city", this.city)
+			.append("telephone", this.telephone)
+			.toString();
+	}
+}
+
+--- FILE: src/main/java/com/petclinic/owner/model/Pet.java ---
+package com.petclinic.owner.model;
+
+import java.time.LocalDate;
+import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.Set;
+
+import org.springframework.format.annotation.DateTimeFormat;
+
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "pets")
+public class Pet extends NamedEntity {
+
+	@Column(name = "birth_date")
+	@DateTimeFormat(pattern = "yyyy-MM-dd")
+	private LocalDate birthDate;
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "type_id")
+	private PetType type;
+
+	@ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "owner_id")
+    private Owner owner;
+
+	@OneToMany(cascade = CascadeType.ALL, mappedBy = "pet", fetch = FetchType.LAZY)
+	@OrderBy("date ASC")
+	private Set<Visit> visits = new LinkedHashSet<>();
+
+	public void setBirthDate(LocalDate birthDate) {
+		this.birthDate = birthDate;
+	}
+
+	public LocalDate getBirthDate() {
+		return this.birthDate;
+	}
+
+	public PetType getType() {
+		return this.type;
+	}
+
+	public void setType(PetType type) {
+		this.type = type;
+	}
+
+    public Owner getOwner() {
+        return owner;
+    }
+
+    public void setOwner(Owner owner) {
+        this.owner = owner;
+    }
+
+	public Collection<Visit> getVisits() {
+		return this.visits;
+	}
+
+	public void addVisit(Visit visit) {
+		getVisits().add(visit);
+		visit.setPet(this);
+	}
+}
+
+--- FILE: src/main/java/com/petclinic/owner/model/PetType.java ---
+package com.petclinic.owner.model;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "types")
+public class PetType extends NamedEntity {
+}
+
+--- FILE: src/main/java/com/petclinic/owner/model/Visit.java ---
+package com.petclinic.owner.model;
+
+import java.time.LocalDate;
+
+import org.springframework.format.annotation.DateTimeFormat;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotBlank;
+
+@Entity
+@Table(name = "visits")
+public class Visit extends BaseEntity {
+
+	@Column(name = "visit_date")
+	@DateTimeFormat(pattern = "yyyy-MM-dd")
+	private LocalDate date;
+
+	@NotBlank
+	@Column(name = "description")
+	private String description;
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "pet_id")
+	private Pet pet;
+
+	public Visit() {
+		this.date = LocalDate.now();
+	}
+
+	public LocalDate getDate() {
+		return this.date;
+	}
+
+	public void setDate(LocalDate date) {
+		this.date = date;
+	}
+
+	public String getDescription() {
+		return this.description;
+	}
+
+	public void setDescription(String description) {
+		this.description = description;
+	}
+
+	public Pet getPet() {
+		return pet;
+	}
+
+	public void setPet(Pet pet) {
+		this.pet = pet;
+	}
+}
+
+--- FILE: src/main/java/com/petclinic/owner/repository/OwnerRepository.java ---
+package com.petclinic.owner.repository;
+
+import java.util.Optional;
+
+import com.petclinic.owner.model.Owner;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+public interface OwnerRepository extends JpaRepository<Owner, Integer> {
+
+	Page<Owner> findByLastNameStartingWith(String lastName, Pageable pageable);
+
+	@Query("SELECT owner FROM Owner owner LEFT JOIN FETCH owner.pets WHERE owner.id = :id")
+	Optional<Owner> findById(@Param("id") Integer id);
+
+}
+
+--- FILE: src/main/java/com/petclinic/owner/repository/PetRepository.java ---
+package com.petclinic.owner.repository;
+
+import com.petclinic.owner.model.Pet;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface PetRepository extends JpaRepository<Pet, Integer> {
+    List<Pet> findByOwnerId(Integer ownerId);
+
+    @Query("SELECT p FROM Pet p LEFT JOIN FETCH p.visits WHERE p.id = :id")
+    Optional<Pet> findByIdWithVisits(@Param("id") Integer id);
+
+    @Query("SELECT p FROM Pet p LEFT JOIN FETCH p.type WHERE p.owner.id = :ownerId AND p.id = :petId")
+    Optional<Pet> findByOwnerIdAndIdWithPetType(@Param("ownerId") Integer ownerId, @Param("petId") Integer petId);
+
+    @Query("SELECT p FROM Pet p WHERE p.owner.id = :ownerId AND p.name = :name")
+    Optional<Pet> findByOwnerIdAndName(@Param("ownerId") Integer ownerId, @Param("name") String name);
+}
+
+--- FILE: src/main/java/com/petclinic/owner/repository/PetTypeRepository.java ---
+package com.petclinic.owner.repository;
+
+import java.util.List;
+
+import com.petclinic.owner.model.PetType;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+
+public interface PetTypeRepository extends JpaRepository<PetType, Integer> {
+
+	@Query("SELECT ptype FROM PetType ptype ORDER BY ptype.name")
+	List<PetType> findPetTypes();
+
+}
+
+--- FILE: src/main/java/com/petclinic/owner/repository/VisitRepository.java ---
+package com.petclinic.owner.repository;
+
+import com.petclinic.owner.model.Visit;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+
+public interface VisitRepository extends JpaRepository<Visit, Integer> {
+    List<Visit> findByPetId(Integer petId);
+}
+
+--- FILE: src/main/java/com/petclinic/owner/dto/OwnerDto.java ---
+package com.petclinic.owner.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+
+public class OwnerDto {
+    private Integer id;
+    @NotBlank
+    private String firstName;
+    @NotBlank
+    private String lastName;
+    @NotBlank
+    private String address;
+    @NotBlank
+    private String city;
+    @NotBlank
+    @Pattern(regexp = "\\d{10}", message = "{telephone.invalid}")
+    private String telephone;
+
+    // Getters and Setters
+    public Integer getId() { return id; }
+    public void setId(Integer id) { this.id = id; }
+    public String getFirstName() { return firstName; }
+    public void setFirstName(String firstName) { this.firstName = firstName; }
+    public String getLastName() { return lastName; }
+    public void setLastName(String lastName) { this.lastName = lastName; }
+    public String getAddress() { return address; }
+    public void setAddress(String address) { this.address = address; }
+    public String getCity() { return city; }
+    public void setCity(String city) { this.city = city; }
+    public String getTelephone() { return telephone; }
+    public void setTelephone(String telephone) { this.telephone = telephone; }
+}
+
+--- FILE: src/main/java/com/petclinic/owner/dto/PetDto.java ---
+package com.petclinic.owner.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PastOrPresent;
+import org.springframework.format.annotation.DateTimeFormat;
+
+import java.time.LocalDate;
+
+public class PetDto {
+    private Integer id;
+    @NotBlank
+    private String name;
+    @NotNull
+    @PastOrPresent
+    @DateTimeFormat(pattern = "yyyy-MM-dd")
+    private LocalDate birthDate;
+    @NotNull(message = "Pet type is required")
+    private Integer typeId;
+    @NotNull(message = "Owner ID is required")
+    private Integer ownerId;
+
+    // Getters and Setters
+    public Integer getId() { return id; }
+    public void setId(Integer id) { this.id = id; }
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+    public LocalDate getBirthDate() { return birthDate; }
+    public void setBirthDate(LocalDate birthDate) { this.birthDate = birthDate; }
+    public Integer getTypeId() { return typeId; }
+    public void setTypeId(Integer typeId) { this.typeId = typeId; }
+    public Integer getOwnerId() { return ownerId; }
+    public void setOwnerId(Integer ownerId) { this.ownerId = ownerId; }
+}
+
+--- FILE: src/main/java/com/petclinic/owner/dto/PetTypeDto.java ---
+package com.petclinic.owner.dto;
+
+import jakarta.validation.constraints.NotBlank;
+
+public class PetTypeDto {
+    private Integer id;
+    @NotBlank
+    private String name;
+
+    public Integer getId() { return id; }
+    public void setId(Integer id) { this.id = id; }
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+}
+
+--- FILE: src/main/java/com/petclinic/owner/dto/VisitDto.java ---
+package com.petclinic.owner.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PastOrPresent;
+import org.springframework.format.annotation.DateTimeFormat;
+
+import java.time.LocalDate;
+
+public class VisitDto {
+    private Integer id;
+    @NotNull
+    @PastOrPresent
+    @DateTimeFormat(pattern = "yyyy-MM-dd")
+    private LocalDate date;
+    @NotBlank
+    private String description;
+    @NotNull(message = "Pet ID is required")
+    private Integer petId;
+
+    // Getters and Setters
+    public Integer getId() { return id; }
+    public void setId(Integer id) { this.id = id; }
+    public LocalDate getDate() { return date; }
+    public void setDate(LocalDate date) { this.date = date; }
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
+    public Integer getPetId() { return petId; }
+    public void setPetId(Integer petId) { this.petId = petId; }
+}
+
+--- FILE: src/main/java/com/petclinic/owner/controller/OwnerRestController.java ---
+package com.petclinic.owner.controller;
+
+import com.petclinic.owner.dto.OwnerDto;
+import com.petclinic.owner.model.Owner;
+import com.petclinic.owner.repository.OwnerRepository;
+import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
+import java.util.Optional;
+
+@RestController
+@RequestMapping("/api/owners")
+public class OwnerRestController {
+
+    private final OwnerRepository owners;
+
+    public OwnerRestController(OwnerRepository owners) {
+        this.owners = owners;
+    }
+
+    @GetMapping
+    public ResponseEntity<List<Owner>> findAllOwners(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(required = false) String lastName) {
+
+        int pageSize = 5;
+        Pageable pageable = PageRequest.of(page - 1, pageSize);
+
+        Page<Owner> ownersPage;
+        if (lastName != null && !lastName.isEmpty()) {
+            ownersPage = owners.findByLastNameStartingWith(lastName, pageable);
+        } else {
+            ownersPage = owners.findAll(pageable);
+        }
+
+        if (ownersPage.isEmpty() && lastName != null && !lastName.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No owners found with last name starting with: " + lastName);
+        }
+
+        return ResponseEntity.ok(ownersPage.getContent());
+    }
+
+    @GetMapping("/{ownerId}")
+    public ResponseEntity<Owner> getOwnerById(@PathVariable("ownerId") Integer ownerId) {
+        return owners.findById(ownerId)
+                .map(ResponseEntity::ok)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Owner not found with id: " + ownerId));
+    }
+
+    @PostMapping
+    public ResponseEntity<Owner> createOwner(@Valid @RequestBody OwnerDto ownerDto) {
+        Owner owner = new Owner();
+        owner.setFirstName(ownerDto.getFirstName());
+        owner.setLastName(ownerDto.getLastName());
+        owner.setAddress(ownerDto.getAddress());
+        owner.setCity(ownerDto.getCity());
+        owner.setTelephone(ownerDto.getTelephone());
+        this.owners.save(owner);
+        return ResponseEntity.status(HttpStatus.CREATED).body(owner);
+    }
+
+    @PutMapping("/{ownerId}")
+    public ResponseEntity<Owner> updateOwner(@PathVariable("ownerId") Integer ownerId, @Valid @RequestBody OwnerDto ownerDto) {
+        return owners.findById(ownerId).map(existingOwner -> {
+            existingOwner.setFirstName(ownerDto.getFirstName());
+            existingOwner.setLastName(ownerDto.getLastName());
+            existingOwner.setAddress(ownerDto.getAddress());
+            existingOwner.setCity(ownerDto.getCity());
+            existingOwner.setTelephone(ownerDto.getTelephone());
+            this.owners.save(existingOwner);
+            return ResponseEntity.ok(existingOwner);
+        }).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Owner not found with id: " + ownerId));
+    }
+
+    @DeleteMapping("/{ownerId}")
+    public ResponseEntity<Void> deleteOwner(@PathVariable("ownerId") Integer ownerId) {
+        if (!owners.existsById(ownerId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Owner not found with id: " + ownerId);
+        }
+        owners.deleteById(ownerId);
+        return ResponseEntity.noContent().build();
+    }
+}
+
+--- FILE: src/main/java/com/petclinic/owner/controller/PetRestController.java ---
+package com.petclinic.owner.controller;
+
+import com.petclinic.owner.dto.PetDto;
+import com.petclinic.owner.model.Owner;
+import com.petclinic.owner.model.Pet;
+import com.petclinic.owner.model.PetType;
+import com.petclinic.owner.repository.OwnerRepository;
+import com.petclinic.owner.repository.PetRepository;
+import com.petclinic.owner.repository.PetTypeRepository;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+
+@RestController
+@RequestMapping("/api")
+public class PetRestController {
+
+    private final PetRepository pets;
+    private final OwnerRepository owners;
+    private final PetTypeRepository petTypes;
+
+    public PetRestController(PetRepository pets, OwnerRepository owners, PetTypeRepository petTypes) {
+        this.pets = pets;
+        this.owners = owners;
+        this.petTypes = petTypes;
+    }
+
+    @GetMapping("/owners/{ownerId}/pets")
+    public ResponseEntity<List<Pet>> getPetsByOwnerId(@PathVariable Integer ownerId) {
+        if (!owners.existsById(ownerId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Owner not found with id: " + ownerId);
+        }
+        return ResponseEntity.ok(pets.findByOwnerId(ownerId));
+    }
+
+    @GetMapping("/pets/{petId}")
+    public ResponseEntity<Pet> getPetById(@PathVariable Integer petId) {
+        return pets.findByIdWithVisits(petId)
+                .map(ResponseEntity::ok)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pet not found with id: " + petId));
+    }
+
+    @PostMapping("/owners/{ownerId}/pets")
+    public ResponseEntity<Pet> createPet(@PathVariable Integer ownerId, @Valid @RequestBody PetDto petDto) {
+        if (!Objects.equals(ownerId, petDto.getOwnerId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Owner ID in path and request body must match.");
+        }
+
+        Owner owner = owners.findById(ownerId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Owner not found with id: " + ownerId));
+
+        PetType petType = petTypes.findById(petDto.getTypeId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "PetType not found with id: " + petDto.getTypeId()));
+
+        if (pets.findByOwnerIdAndName(ownerId, petDto.getName()).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Pet with name '" + petDto.getName() + "' already exists for owner " + ownerId);
+        }
+
+        Pet pet = new Pet();
+        pet.setName(petDto.getName());
+        pet.setBirthDate(petDto.getBirthDate());
+        pet.setType(petType);
+        pet.setOwner(owner);
+
+        pets.save(pet);
+        return ResponseEntity.status(HttpStatus.CREATED).body(pet);
+    }
+
+    @PutMapping("/pets/{petId}")
+    public ResponseEntity<Pet> updatePet(@PathVariable Integer petId, @Valid @RequestBody PetDto petDto) {
+        if (!Objects.equals(petId, petDto.getId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Pet ID in path and request body must match.");
+        }
+
+        return pets.findById(petId).map(existingPet -> {
+            Owner owner = owners.findById(petDto.getOwnerId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Owner not found with id: " + petDto.getOwnerId()));
+
+            PetType petType = petTypes.findById(petDto.getTypeId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "PetType not found with id: " + petDto.getTypeId()));
+
+            // Check for duplicate name for the same owner, excluding the current pet
+            Optional<Pet> petWithSameName = pets.findByOwnerIdAndName(owner.getId(), petDto.getName());
+            if (petWithSameName.isPresent() && !Objects.equals(petWithSameName.get().getId(), petId)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Pet with name '" + petDto.getName() + "' already exists for owner " + owner.getId());
+            }
+
+            existingPet.setName(petDto.getName());
+            existingPet.setBirthDate(petDto.getBirthDate());
+            existingPet.setType(petType);
+            existingPet.setOwner(owner); // Owner can theoretically be changed
+
+            pets.save(existingPet);
+            return ResponseEntity.ok(existingPet);
+        }).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pet not found with id: " + petId));
+    }
+
+    @DeleteMapping("/pets/{petId}")
+    public ResponseEntity<Void> deletePet(@PathVariable Integer petId) {
+        if (!pets.existsById(petId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Pet not found with id: " + petId);
+        }
+        pets.deleteById(petId);
+        return ResponseEntity.noContent().build();
+    }
+}
+
+--- FILE: src/main/java/com/petclinic/owner/controller/PetTypeRestController.java ---
+package com.petclinic.owner.controller;
+
+import com.petclinic.owner.model.PetType;
+import com.petclinic.owner.repository.PetTypeRepository;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/pettypes")
+public class PetTypeRestController {
+
+    private final PetTypeRepository petTypes;
+
+    public PetTypeRestController(PetTypeRepository petTypes) {
+        this.petTypes = petTypes;
+    }
+
+    @GetMapping
+    public ResponseEntity<List<PetType>> getAllPetTypes() {
+        return ResponseEntity.ok(petTypes.findPetTypes());
+    }
+}
+
+--- FILE: src/main/java/com/petclinic/owner/controller/VisitRestController.java ---
+package com.petclinic.owner.controller;
+
+import com.petclinic.owner.dto.VisitDto;
+import com.petclinic.owner.model.Pet;
+import com.petclinic.owner.model.Visit;
+import com.petclinic.owner.repository.PetRepository;
+import com.petclinic.owner.repository.VisitRepository;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
+import java.util.Objects;
+
+@RestController
+@RequestMapping("/api")
+public class VisitRestController {
+
+    private final VisitRepository visits;
+    private final PetRepository pets;
+
+    public VisitRestController(VisitRepository visits, PetRepository pets) {
+        this.visits = visits;
+        this.pets = pets;
+    }
+
+    @GetMapping("/pets/{petId}/visits")
+    public ResponseEntity<List<Visit>> getVisitsByPetId(@PathVariable Integer petId) {
+        if (!pets.existsById(petId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Pet not found with id: " + petId);
+        }
+        return ResponseEntity.ok(visits.findByPetId(petId));
+    }
+
+    @GetMapping("/visits/{visitId}")
+    public ResponseEntity<Visit> getVisitById(@PathVariable Integer visitId) {
+        return visits.findById(visitId)
+                .map(ResponseEntity::ok)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Visit not found with id: " + visitId));
+    }
+
+    @PostMapping("/pets/{petId}/visits")
+    public ResponseEntity<Visit> createVisit(@PathVariable Integer petId, @Valid @RequestBody VisitDto visitDto) {
+        if (!Objects.equals(petId, visitDto.getPetId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Pet ID in path and request body must match.");
+        }
+
+        Pet pet = pets.findById(petId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pet not found with id: " + petId));
+
+        Visit visit = new Visit();
+        visit.setDate(visitDto.getDate());
+        visit.setDescription(visitDto.getDescription());
+        visit.setPet(pet);
+
+        visits.save(visit);
+        return ResponseEntity.status(HttpStatus.CREATED).body(visit);
+    }
+
+    @PutMapping("/visits/{visitId}")
+    public ResponseEntity<Visit> updateVisit(@PathVariable Integer visitId, @Valid @RequestBody VisitDto visitDto) {
+        if (!Objects.equals(visitId, visitDto.getId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Visit ID in path and request body must match.");
+        }
+
+        return visits.findById(visitId).map(existingVisit -> {
+            Pet pet = pets.findById(visitDto.getPetId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pet not found with id: " + visitDto.getPetId()));
+
+            existingVisit.setDate(visitDto.getDate());
+            existingVisit.setDescription(visitDto.getDescription());
+            existingVisit.setPet(pet); // Pet can theoretically be changed
+
+            visits.save(existingVisit);
+            return ResponseEntity.ok(existingVisit);
+        }).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Visit not found with id: " + visitId));
+    }
+
+    @DeleteMapping("/visits/{visitId}")
+    public ResponseEntity<Void> deleteVisit(@PathVariable Integer visitId) {
+        if (!visits.existsById(visitId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Visit not found with id: " + visitId);
+        }
+        visits.deleteById(visitId);
+        return ResponseEntity.noContent().build();
+    }
+}
+
+--- FILE: src/main/resources/application.properties ---
+spring.application.name=owner-service
+server.port=8081
+spring.datasource.url=jdbc:h2:mem:ownersdb
+spring.datasource.driverClassName=org.h2.Driver
+spring.datasource.username=sa
+spring.datasource.password=
+spring.jpa.database-platform=org.hibernate.dialect.H2Dialect
+spring.jpa.hibernate.ddl-auto=none
+spring.jpa.open-in-view=false
+spring.jpa.defer-datasource-initialization=true
+spring.sql.init.mode=always
+
+--- FILE: src/main/resources/schema.sql ---
+CREATE TABLE owners (
+  id         INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+  first_name VARCHAR(30),
+  last_name  VARCHAR_IGNORECASE(30),
+  address    VARCHAR(255),
+  city       VARCHAR(80),
+  telephone  VARCHAR(20)
+);
+CREATE INDEX owners_last_name ON owners (last_name);
+
+CREATE TABLE types (
+  id   INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+  name VARCHAR(80)
+);
+CREATE INDEX types_name ON types (name);
+
+CREATE TABLE pets (
+  id         INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+  name       VARCHAR(30),
+  birth_date DATE,
+  type_id    INTEGER NOT NULL,
+  owner_id   INTEGER
+);
+ALTER TABLE pets ADD CONSTRAINT fk_pets_owners FOREIGN KEY (owner_id) REFERENCES owners (id);
+ALTER TABLE pets ADD CONSTRAINT fk_pets_types FOREIGN KEY (type_id) REFERENCES types (id);
+CREATE INDEX pets_name ON pets (name);
+
+CREATE TABLE visits (
+  id          INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+  pet_id      INTEGER,
+  visit_date  DATE,
+  description VARCHAR(255)
+);
+ALTER TABLE visits ADD CONSTRAINT fk_visits_pets FOREIGN KEY (pet_id) REFERENCES pets (id);
+CREATE INDEX visits_pet_id ON visits (pet_id);
+
+--- FILE: src/main/resources/data.sql ---
+INSERT INTO types VALUES (default, 'cat');
+INSERT INTO types VALUES (default, 'dog');
+INSERT INTO types VALUES (default, 'lizard');
+INSERT INTO types VALUES (default, 'snake');
+INSERT INTO types VALUES (default, 'bird');
+INSERT INTO types VALUES (default, 'hamster');
+
+INSERT INTO owners VALUES (default, 'George', 'Franklin', '110 W. Liberty St.', 'Madison', '6085551023');
+INSERT INTO owners VALUES (default, 'Betty', 'Davis', '638 Cardinal Ave.', 'Sun Prairie', '6085551749');
+INSERT INTO owners VALUES (default, 'Eduardo', 'Rodriquez', '2693 Commerce St.', 'McFarland', '6085558763');
+INSERT INTO owners VALUES (default, 'Harold', 'Davis', '563 Friendly St.', 'Windsor', '6085553198');
+INSERT INTO owners VALUES (default, 'Peter', 'McTavish', '2387 S. Fair Way', 'Madison', '6085552765');
+INSERT INTO owners VALUES (default, 'Jean', 'Coleman', '105 N. Lake St.', 'Monona', '6085552654');
+INSERT INTO owners VALUES (default, 'Jeff', 'Black', '1450 Oak Blvd.', 'Monona', '6085555387');
+INSERT INTO owners VALUES (default, 'Maria', 'Escobito', '345 Maple St.', 'Madison', '6085557683');
+INSERT INTO owners VALUES (default, 'David', 'Schroeder', '2749 Blackhawk Trail', 'Madison', '6085559435');
+INSERT INTO owners VALUES (default, 'Carlos', 'Estaban', '2335 Independence La.', 'Waunakee', '6085555487');
+
+INSERT INTO pets VALUES (default, 'Leo', '2010-09-07', 1, 1);
+INSERT INTO pets VALUES (default, 'Basil', '2012-08-06', 6, 2);
+INSERT INTO pets VALUES (default, 'Rosy', '2011-04-17', 2, 3);
+INSERT INTO pets VALUES (default, 'Jewel', '2010-03-07', 2, 3);
+INSERT INTO pets VALUES (default, 'Iggy', '2010-11-30', 3, 4);
+INSERT INTO pets VALUES (default, 'George', '2010-01-20', 4, 5);
+INSERT INTO pets VALUES (default, 'Samantha', '2012-09-04', 1, 6);
+INSERT INTO pets VALUES (default, 'Max', '2012-09-04', 1, 6);
+INSERT INTO pets VALUES (default, 'Lucky', '2011-08-06', 5, 7);
+INSERT INTO pets VALUES (default, 'Mulligan', '2007-02-24', 2, 8);
+INSERT INTO pets VALUES (default, 'Freddy', '2010-03-09', 5, 9);
+INSERT INTO pets VALUES (default, 'Lucky', '2010-06-24', 2, 10);
+INSERT INTO pets VALUES (default, 'Sly', '2012-06-08', 1, 10);
+
+INSERT INTO visits VALUES (default, 7, '2013-01-01', 'rabies shot');
+INSERT INTO visits VALUES (default, 8, '2013-01-02', 'rabies shot');
+INSERT INTO visits VALUES (default, 8, '2013-01-03', 'neutered');
+INSERT INTO visits VALUES (default, 7, '2013-01-04', 'spayed');

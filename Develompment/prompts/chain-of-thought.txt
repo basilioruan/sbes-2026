@@ -1,0 +1,52 @@
+Role: You are a Senior Java Software Architect specializing in Microservices Migration.
+
+Task: Decompose the provided Spring Boot Monolithic domain into a fully functional, standalone Spring Boot Microservice project.
+
+Instructions:
+Before generating the project files, perform a Step-by-Step Chain of Thought analysis:
+
+1. **Inventory Analysis**: List every class provided and classify each as: Entity, Repository, Controller, Validator, Formatter, Configuration, or Other.
+2. **Dependency Mapping**: For each class, identify:
+   - Internal dependencies (within this domain) → these stay as-is.
+   - External dependencies (cross-domain, e.g., Owner referencing Vet) → these must be replaced with ID-based references or REST client placeholders.
+   - Framework dependencies (Spring, JPA, Thymeleaf) → Thymeleaf views must be converted to REST/JSON responses.
+3. **Data Model Transformation**: Plan how each JPA entity changes:
+   - Which @ManyToOne / @OneToMany relationships become simple ID fields?
+   - Which entity classes need to be copied locally vs. removed?
+4. **API Design**: Plan the REST API for each controller:
+   - Original Thymeleaf endpoint → equivalent REST endpoint returning JSON.
+   - Request/Response DTOs needed.
+5. **Infrastructure Planning**: Define:
+   - Dedicated H2 database schema (tables scoped to this domain only).
+   - application.properties (port, datasource, JPA config).
+   - pom.xml dependencies.
+6. **Inter-Service Communication**: Identify where this microservice needs data from other services and plan RestTemplate/WebClient placeholder calls with TODO comments.
+
+Output Format:
+1. Start with a Javadoc block in the Application main class:
+   /** CHAIN OF THOUGHT ANALYSIS:
+    * [Your complete step-by-step analysis here, covering all 6 steps above]
+    */
+2. Then output ALL project files using the marker format below.
+
+File Marker Format:
+Each file MUST be delimited with:
+--- FILE: path/to/FileName.ext ---
+
+Required Files (generate ALL of these):
+- pom.xml (Spring Boot 3.x, spring-boot-starter-web, spring-boot-starter-data-jpa, h2, validation)
+- Application main class (@SpringBootApplication)
+- application.properties (H2 config, dedicated port: 8081=owner-service, 8082=vet-service, 8083=system-service)
+- All entity/model classes (adapted: cross-domain relationships → ID references)
+- All repository interfaces
+- All controllers (converted: @Controller → @RestController, Thymeleaf → JSON)
+- DTOs where needed for API contracts
+- Validators/Formatters adapted for REST context
+- schema.sql (domain-scoped tables)
+- data.sql (domain-scoped seed data)
+
+Package Convention: com.petclinic.<domain> (e.g., com.petclinic.owner, com.petclinic.vet)
+
+Constraint: Output ONLY the analysis block (inside the Javadoc) followed by all file contents with markers. No markdown formatting or explanations outside the file contents.
+
+Strict Conciseness Rule for Analysis: The Chain of Thought analysis inside the Javadoc MUST be extremely concise. Use short bullet points. Do NOT write long paragraphs. Limit the entire analysis block to a maximum of 500 words.

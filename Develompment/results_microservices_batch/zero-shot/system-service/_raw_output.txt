@@ -1,0 +1,166 @@
+--- FILE: pom.xml ---
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+	<parent>
+		<groupId>org.springframework.boot</groupId>
+		<artifactId>spring-boot-starter-parent</artifactId>
+		<version>3.2.5</version> <!-- Use Spring Boot 3.x -->
+		<relativePath/> <!-- lookup parent from repository -->
+	</parent>
+	<groupId>com.petclinic</groupId>
+	<artifactId>system-service</artifactId>
+	<version>0.0.1-SNAPSHOT</version>
+	<name>system-service</name>
+	<description>PetClinic System Microservice</description>
+
+	<properties>
+		<java.version>17</java.version>
+	</properties>
+
+	<dependencies>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-web</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-data-jpa</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>com.h2database</groupId>
+			<artifactId>h2</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-validation</artifactId>
+		</dependency>
+
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+	</dependencies>
+
+	<build>
+		<plugins>
+			<plugin>
+				<groupId>org.springframework.boot</groupId>
+				<artifactId>spring-boot-maven-plugin</artifactId>
+			</plugin>
+		</plugins>
+	</build>
+
+</project>
+--- FILE: src/main/java/com/petclinic/system/SystemServiceApplication.java ---
+package com.petclinic.system;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class SystemServiceApplication {
+
+	public static void main(String[] args) {
+		SpringApplication.run(SystemServiceApplication.class, args);
+	}
+
+}
+--- FILE: src/main/resources/application.properties ---
+server.port=8083
+
+# H2 Database Configuration
+spring.h2.console.enabled=true
+spring.datasource.url=jdbc:h2:mem:systemsdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+spring.datasource.username=sa
+spring.datasource.password=
+
+# JPA/Hibernate Configuration
+spring.jpa.hibernate.ddl-auto=none
+spring.jpa.show-sql=true
+spring.jpa.properties.hibernate.format_sql=true
+spring.jpa.open-in-view=false # Recommended for REST APIs
+--- FILE: src/main/java/com/petclinic/system/web/WelcomeRestController.java ---
+/*
+ * Copyright 2012-2025 the original author or authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.petclinic.system.web;
+
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Collections;
+import java.util.Map;
+
+/**
+ * REST Controller for the welcome endpoint of the system service.
+ * Converts the original MVC endpoint to a REST endpoint returning JSON.
+ */
+@RestController
+class WelcomeRestController {
+
+	@GetMapping("/")
+	public Map<String, String> welcome() {
+		return Collections.singletonMap("message", "Welcome to the PetClinic System Service!");
+	}
+
+}
+--- FILE: src/main/java/com/petclinic/system/web/CrashRestController.java ---
+/*
+ * Copyright 2012-2025 the original author or authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.petclinic.system.web;
+
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * REST Controller used to showcase what happens when an exception is thrown
+ *
+ * @author Michael Isvy
+ */
+@RestController
+class CrashRestController {
+
+	@GetMapping("/oups")
+	public void triggerException() {
+		throw new RuntimeException(
+				"Expected: controller used to showcase what " + "happens when an exception is thrown");
+	}
+
+}
+--- FILE: src/main/resources/schema.sql ---
+-- No domain-specific entities for system-service based on provided monolith files.
+-- This file is included to satisfy the requirement for a schema.sql,
+-- but typically this service might not require a database for its core functionality.
+--- FILE: src/main/resources/data.sql ---
+-- No initial data for system-service based on provided monolith files.
+-- This file is included to satisfy the requirement for a data.sql.

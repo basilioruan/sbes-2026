@@ -1,0 +1,10 @@
+Microservice,Strategy,Time(s),FilesGenerated,RawOutputSize(chars),TotalTokens,Truncated
+owner-service,zero-shot,69.00,31,28773,29468,False
+owner-service,few-shot,63.48,24,34838,32175,False
+owner-service,chain-of-thought,62.95,27,46453,28704,False
+vet-service,zero-shot,36.63,17,22359,15391,False
+vet-service,few-shot,39.20,16,12913,18735,False
+vet-service,chain-of-thought,40.77,16,28716,16614,False
+system-service,zero-shot,17.60,7,5506,5629,False
+system-service,few-shot,25.21,5,4295,10260,False
+system-service,chain-of-thought,10.84,8,5002,4308,False

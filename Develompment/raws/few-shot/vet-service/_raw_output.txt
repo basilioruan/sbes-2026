@@ -1,0 +1,425 @@
+--- FILE: pom.xml ---
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.4.1</version>
+        <relativePath/>
+    </parent>
+    <groupId>com.petclinic</groupId>
+    <artifactId>vet-service</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <name>vet-service</name>
+    <properties>
+        <java.version>17</java.version>
+    </properties>
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+    </dependencies>
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>
+
+--- FILE: src/main/java/com/petclinic/vet/VetServiceApplication.java ---
+package com.petclinic.vet;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.cache.annotation.EnableCaching;
+
+@SpringBootApplication
+@EnableCaching // Enable caching for @Cacheable on repository methods
+public class VetServiceApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(VetServiceApplication.class, args);
+    }
+}
+
+--- FILE: src/main/java/com/petclinic/vet/config/AppConfig.java ---
+package com.petclinic.vet.config;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.client.RestTemplate;
+
+@Configuration
+public class AppConfig {
+    @Bean
+    public RestTemplate restTemplate() {
+        return new RestTemplate();
+    }
+}
+
+--- FILE: src/main/java/com/petclinic/vet/model/BaseEntity.java ---
+package com.petclinic.vet.model;
+
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.MappedSuperclass;
+
+@MappedSuperclass
+public class BaseEntity {
+
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	private Integer id;
+
+	public Integer getId() {
+		return id;
+	}
+
+	public void setId(Integer id) {
+		this.id = id;
+	}
+
+	public boolean isNew() {
+		return this.id == null;
+	}
+
+}
+
+--- FILE: src/main/java/com/petclinic/vet/model/NamedEntity.java ---
+package com.petclinic.vet.model;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.MappedSuperclass;
+import jakarta.validation.constraints.NotBlank;
+
+@MappedSuperclass
+public class NamedEntity extends BaseEntity {
+
+	@Column
+	@NotBlank
+	private String name;
+
+	public String getName() {
+		return this.name;
+	}
+
+	public void setName(String name) {
+		this.name = name;
+	}
+
+	@Override
+	public String toString() {
+		String name = this.getName();
+		return (name != null) ? name : "<null>";
+	}
+
+}
+
+--- FILE: src/main/java/com/petclinic/vet/model/Person.java ---
+package com.petclinic.vet.model;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.MappedSuperclass;
+import jakarta.validation.constraints.NotBlank;
+
+@MappedSuperclass
+public class Person extends NamedEntity {
+
+	@Column(name = "first_name")
+	@NotBlank
+	private String firstName;
+
+	@Column(name = "last_name")
+	@NotBlank
+	private String lastName;
+
+	public String getFirstName() {
+		return this.firstName;
+	}
+
+	public void setFirstName(String firstName) {
+		this.firstName = firstName;
+	}
+
+	public String getLastName() {
+		return this.lastName;
+	}
+
+	public void setLastName(String lastName) {
+		this.lastName = lastName;
+	}
+
+}
+
+--- FILE: src/main/java/com/petclinic/vet/model/Specialty.java ---
+package com.petclinic.vet.model;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "specialties")
+public class Specialty extends NamedEntity {
+
+}
+
+--- FILE: src/main/java/com/petclinic/vet/model/Vet.java ---
+package com.petclinic.vet.model;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.Table;
+
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+@Entity
+@Table(name = "vets")
+public class Vet extends Person {
+
+	@ManyToMany(fetch = FetchType.EAGER)
+	@JoinTable(name = "vet_specialties", joinColumns = @JoinColumn(name = "vet_id"),
+			inverseJoinColumns = @JoinColumn(name = "specialty_id"))
+	private Set<Specialty> specialties;
+
+	protected Set<Specialty> getSpecialtiesInternal() {
+		if (this.specialties == null) {
+			this.specialties = new HashSet<>();
+		}
+		return this.specialties;
+	}
+
+	public List<Specialty> getSpecialties() {
+		return getSpecialtiesInternal().stream()
+			.sorted(Comparator.comparing(NamedEntity::getName))
+			.collect(Collectors.toList());
+	}
+
+	public int getNrOfSpecialties() {
+		return getSpecialtiesInternal().size();
+	}
+
+	public void addSpecialty(Specialty specialty) {
+		getSpecialtiesInternal().add(specialty);
+	}
+
+	public void setSpecialties(Set<Specialty> specialties) {
+		this.specialties = specialties;
+	}
+
+}
+
+--- FILE: src/main/java/com/petclinic/vet/dto/SpecialtyDto.java ---
+package com.petclinic.vet.dto;
+
+public class SpecialtyDto {
+    private Integer id;
+    private String name;
+
+    public Integer getId() { return id; }
+    public void setId(Integer id) { this.id = id; }
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+}
+
+--- FILE: src/main/java/com/petclinic/vet/dto/VetDto.java ---
+package com.petclinic.vet.dto;
+
+import java.util.List;
+
+public class VetDto {
+    private Integer id;
+    private String firstName;
+    private String lastName;
+    private List<SpecialtyDto> specialties;
+
+    public Integer getId() { return id; }
+    public void setId(Integer id) { this.id = id; }
+    public String getFirstName() { return firstName; }
+    public void setFirstName(String firstName) { this.firstName = firstName; }
+    public String getLastName() { return lastName; }
+    public void setLastName(String lastName) { this.lastName = lastName; }
+    public List<SpecialtyDto> getSpecialties() { return specialties; }
+    public void setSpecialties(List<SpecialtyDto> specialties) { this.specialties = specialties; }
+}
+
+--- FILE: src/main/java/com/petclinic/vet/repository/SpecialtyRepository.java ---
+package com.petclinic.vet.repository;
+
+import com.petclinic.vet.model.Specialty;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface SpecialtyRepository extends JpaRepository<Specialty, Integer> {
+}
+
+--- FILE: src/main/java/com/petclinic/vet/repository/VetRepository.java ---
+package com.petclinic.vet.repository;
+
+import com.petclinic.vet.model.Vet;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.dao.DataAccessException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+public interface VetRepository extends JpaRepository<Vet, Integer> {
+
+	@Transactional(readOnly = true)
+	@Cacheable("vets")
+	List<Vet> findAll() throws DataAccessException;
+
+	@Transactional(readOnly = true)
+	@Cacheable("vets")
+	Page<Vet> findAll(Pageable pageable) throws DataAccessException;
+}
+
+--- FILE: src/main/java/com/petclinic/vet/controller/VetRestController.java ---
+package com.petclinic.vet.controller;
+
+import com.petclinic.vet.dto.SpecialtyDto;
+import com.petclinic.vet.dto.VetDto;
+import com.petclinic.vet.model.Specialty;
+import com.petclinic.vet.model.Vet;
+import com.petclinic.vet.repository.VetRepository;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+@RestController
+@RequestMapping("/api")
+public class VetRestController {
+
+    private final VetRepository vetRepository;
+
+    public VetRestController(VetRepository vetRepository) {
+        this.vetRepository = vetRepository;
+    }
+
+    @GetMapping("/vets")
+    public ResponseEntity<List<VetDto>> getAllVets(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "false") boolean paginate) {
+
+        List<Vet> vets;
+        if (paginate) {
+            Pageable pageable = PageRequest.of(page, size);
+            Page<Vet> paginatedVets = vetRepository.findAll(pageable);
+            vets = paginatedVets.getContent();
+        } else {
+            vets = vetRepository.findAll();
+        }
+
+        List<VetDto> vetDtos = vets.stream()
+                .map(this::convertToDto)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(vetDtos);
+    }
+
+    private VetDto convertToDto(Vet vet) {
+        VetDto dto = new VetDto();
+        dto.setId(vet.getId());
+        dto.setFirstName(vet.getFirstName());
+        dto.setLastName(vet.getLastName());
+        dto.setSpecialties(vet.getSpecialties().stream()
+                .map(this::convertToDto)
+                .collect(Collectors.toList()));
+        return dto;
+    }
+
+    private SpecialtyDto convertToDto(Specialty specialty) {
+        SpecialtyDto dto = new SpecialtyDto();
+        dto.setId(specialty.getId());
+        dto.setName(specialty.getName());
+        return dto;
+    }
+}
+
+--- FILE: src/main/resources/application.properties ---
+spring.application.name=vet-service
+server.port=8082
+spring.datasource.url=jdbc:h2:mem:vetsdb
+spring.datasource.driverClassName=org.h2.Driver
+spring.datasource.username=sa
+spring.datasource.password=
+spring.jpa.database-platform=org.hibernate.dialect.H2Dialect
+spring.jpa.hibernate.ddl-auto=none
+spring.jpa.open-in-view=false
+spring.jpa.defer-datasource-initialization=true
+spring.sql.init.mode=always
+# Spring Cache
+spring.cache.type=simple
+
+--- FILE: src/main/resources/schema.sql ---
+CREATE TABLE IF NOT EXISTS vets (
+  id         INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+  first_name VARCHAR(30),
+  last_name  VARCHAR(30)
+);
+
+CREATE TABLE IF NOT EXISTS specialties (
+  id   INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+  name VARCHAR(80)
+);
+
+CREATE TABLE IF NOT EXISTS vet_specialties (
+  vet_id       INTEGER NOT NULL,
+  specialty_id INTEGER NOT NULL
+);
+ALTER TABLE vet_specialties ADD CONSTRAINT fk_vet_specialties_vets FOREIGN KEY (vet_id) REFERENCES vets (id);
+ALTER TABLE vet_specialties ADD CONSTRAINT fk_vet_specialties_specialties FOREIGN KEY (specialty_id) REFERENCES specialties (id);
+
+--- FILE: src/main/resources/data.sql ---
+INSERT INTO vets (id, first_name, last_name) VALUES (1, 'James', 'Carter');
+INSERT INTO vets (id, first_name, last_name) VALUES (2, 'Helen', 'Leary');
+INSERT INTO vets (id, first_name, last_name) VALUES (3, 'Linda', 'Douglas');
+INSERT INTO vets (id, first_name, last_name) VALUES (4, 'Rafael', 'Ortega');
+INSERT INTO vets (id, first_name, last_name) VALUES (5, 'Henry', 'Stevens');
+INSERT INTO vets (id, first_name, last_name) VALUES (6, 'Sharon', 'Jenkins');
+
+INSERT INTO specialties (id, name) VALUES (1, 'radiology');
+INSERT INTO specialties (id, name) VALUES (2, 'surgery');
+INSERT INTO specialties (id, name) VALUES (3, 'dentistry');
+
+INSERT INTO vet_specialties (vet_id, specialty_id) VALUES (2, 1);
+INSERT INTO vet_specialties (vet_id, specialty_id) VALUES (3, 2);
+INSERT INTO vet_specialties (vet_id, specialty_id) VALUES (3, 3);
+INSERT INTO vet_specialties (vet_id, specialty_id) VALUES (4, 2);
+INSERT INTO vet_specialties (vet_id, specialty_id) VALUES (5, 1);

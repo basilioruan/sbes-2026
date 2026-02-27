@@ -1,0 +1,18 @@
+package com.petclinic.owner.repository;
+
+import java.util.Optional;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import com.petclinic.owner.model.Owner;
+
+public interface OwnerRepository extends JpaRepository<Owner, Integer> {
+
+	Page<Owner> findByLastNameStartingWith(String lastName, Pageable pageable);
+
+	@Query("SELECT owner FROM Owner owner LEFT JOIN FETCH owner.pets WHERE owner.id = :id")
+	Optional<Owner> findById(@Param("id") Integer id);
+}

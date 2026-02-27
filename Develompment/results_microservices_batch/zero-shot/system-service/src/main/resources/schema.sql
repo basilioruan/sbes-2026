@@ -1,0 +1,3 @@
+-- No domain-specific entities for system-service based on provided monolith files.
+-- This file is included to satisfy the requirement for a schema.sql,
+-- but typically this service might not require a database for its core functionality.
